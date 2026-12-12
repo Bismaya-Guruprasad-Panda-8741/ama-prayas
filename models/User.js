@@ -39,6 +39,13 @@ const userSchema = new mongoose.Schema(
       default: true,
     },
 
+    sessionVersion: {
+      type: Number,
+      default: 0,
+      required: true,
+      min: 0,
+    },
+
     preferredLanguage: {
       type: String,
       enum: ["en", "or"],
