@@ -1,3 +1,4 @@
+
 import Link from "next/link";
 import {
   Search,
@@ -35,11 +36,11 @@ export default function CitizenDashboardPage() {
           AMA PRAYAS / Citizen Portal
         </p>
 
-        <h1 className="mt-2 text-3xl font-bold text-[#1B365D]">
+        <h1 className="mt-2 text-3xl font-bold text-[#1B365D] dark:text-white">
           Welcome to Your Dashboard
         </h1>
 
-        <p className="mt-2 text-[#64748B]">
+        <p className="mt-2 text-[#64748B] dark:text-slate-300">
           Discover government schemes and services designed to support you.
         </p>
       </section>
@@ -52,21 +53,21 @@ export default function CitizenDashboardPage() {
             <Link
               key={action.href}
               href={action.href}
-              className="group rounded-2xl border border-[#E5EAF0] bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+              className="group rounded-2xl border border-[#E5EAF0] bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md dark:border-slate-700 dark:bg-slate-800"
             >
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#FFF3E5] text-[#1B365D]">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#FFF3E5] text-[#1B365D] dark:bg-slate-700 dark:text-white">
                 <Icon size={24} />
               </div>
 
-              <h2 className="mt-5 text-lg font-bold text-[#1B365D]">
+              <h2 className="mt-5 text-lg font-bold text-[#1B365D] dark:text-white">
                 {action.title}
               </h2>
 
-              <p className="mt-2 text-sm leading-6 text-[#64748B]">
+              <p className="mt-2 text-sm leading-6 text-[#64748B] dark:text-slate-300">
                 {action.description}
               </p>
 
-              <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#138808]">
+              <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#138808] dark:text-green-400">
                 Get Started
                 <ArrowRight
                   size={16}
