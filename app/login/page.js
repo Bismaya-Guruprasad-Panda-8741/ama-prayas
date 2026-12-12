@@ -309,7 +309,7 @@ export default function LoginPage() {
             </div>
             <div className="mt-6 text-center">
   <p className="text-sm text-[#64748B]">
-    Don't have an account?{" "}
+    Don&apos;t have an account?{" "}
     <Link
       href="/register"
       className="font-bold text-[#138808] hover:underline"
@@ -328,3 +328,4 @@ export default function LoginPage() {
     </main>
   );
 }
+
