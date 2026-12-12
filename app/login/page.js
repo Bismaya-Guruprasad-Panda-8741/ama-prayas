@@ -63,7 +63,9 @@ export default function LoginPage() {
       if (!response.ok || !result.success) {
         throw new Error(
           result.message ||
-          (isOdia ? "ଲଗଇନ୍ ବିଫଳ ହେଲା।" : "Login failed. Please try again.")
+            (isOdia
+              ? "ଲଗଇନ୍ ବିଫଳ ହେଲା।"
+              : "Login failed. Please try again.")
         );
       }
 
@@ -82,15 +84,13 @@ export default function LoginPage() {
           ? "/admin/dashboard"
           : "/citizen/dashboard";
 
-
-
       router.replace(expectedPath);
     } catch (err) {
       setError(
         err.message ||
-        (isOdia
-          ? "କିଛି ତ୍ରୁଟି ହୋଇଛି। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
-          : "Something went wrong. Please try again.")
+          (isOdia
+            ? "କିଛି ତ୍ରୁଟି ହୋଇଛି। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
+            : "Something went wrong. Please try again.")
       );
     } finally {
       setLoading(false);
@@ -99,7 +99,6 @@ export default function LoginPage() {
 
   return (
     <main className="flex min-h-screen flex-col bg-[#F7F9FC]">
-      {/* Header */}
       <header className="border-b border-[#E5EAF0] bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
           <Link href="/" className="flex items-center gap-3">
@@ -130,7 +129,6 @@ export default function LoginPage() {
         </div>
       </header>
 
-      {/* Login Content */}
       <section className="flex flex-1 items-center justify-center px-5 py-12">
         <div className="w-full max-w-md">
           <Link
@@ -158,10 +156,11 @@ export default function LoginPage() {
               </p>
             </div>
 
-            {/* Role Selection */}
             <div className="mb-7">
               <p className="mb-3 text-sm font-semibold text-[#172B4D]">
-                {isOdia ? "ଲଗଇନ୍ ପୋର୍ଟାଲ୍ ବାଛନ୍ତୁ" : "Select Login Portal"}
+                {isOdia
+                  ? "ଲଗଇନ୍ ପୋର୍ଟାଲ୍ ବାଛନ୍ତୁ"
+                  : "Select Login Portal"}
               </p>
 
               <div className="grid grid-cols-2 gap-3">
@@ -171,10 +170,11 @@ export default function LoginPage() {
                     setRole("citizen");
                     setError("");
                   }}
-                  className={`flex flex-col items-center gap-2 rounded-xl border-2 p-4 transition ${role === "citizen"
+                  className={`flex flex-col items-center gap-2 rounded-xl border-2 p-4 transition ${
+                    role === "citizen"
                       ? "border-[#138808] bg-[#EAF6ED] text-[#138808]"
                       : "border-[#E5EAF0] text-[#64748B] hover:bg-[#F7F9FC]"
-                    }`}
+                  }`}
                 >
                   <UserRound size={25} />
                   <span className="text-sm font-bold">
@@ -188,10 +188,11 @@ export default function LoginPage() {
                     setRole("admin");
                     setError("");
                   }}
-                  className={`flex flex-col items-center gap-2 rounded-xl border-2 p-4 transition ${role === "admin"
+                  className={`flex flex-col items-center gap-2 rounded-xl border-2 p-4 transition ${
+                    role === "admin"
                       ? "border-[#1B365D] bg-[#EEF3FA] text-[#1B365D]"
                       : "border-[#E5EAF0] text-[#64748B] hover:bg-[#F7F9FC]"
-                    }`}
+                  }`}
                 >
                   <ShieldCheck size={25} />
                   <span className="text-sm font-bold">
@@ -201,7 +202,6 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {/* Login Form */}
             <form onSubmit={handleLogin} className="space-y-5">
               <div>
                 <label
@@ -254,10 +254,16 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
                     className="text-[#64748B] hover:text-[#1B365D]"
                   >
-                    {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                    {showPassword ? (
+                      <EyeOff size={19} />
+                    ) : (
+                      <Eye size={19} />
+                    )}
                   </button>
                 </div>
               </div>
@@ -299,6 +305,7 @@ export default function LoginPage() {
                   : "Your login is securely verified by the server."}
               </p>
             </div>
+
             <div className="mt-6 text-center">
               <p className="text-sm text-[#64748B]">
                 Don&apos;t have an account?{" "}
@@ -320,4 +327,3 @@ export default function LoginPage() {
     </main>
   );
 }
-
