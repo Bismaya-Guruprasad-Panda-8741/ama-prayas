@@ -1,4 +1,7 @@
 
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -10,47 +13,48 @@ import {
   Archive,
   Plus,
   Layers3,
+  RefreshCw,
 } from "lucide-react";
 
 const statistics = [
   {
     title: "Total Schemes",
-    value: "—",
+    key: "totalSchemes",
     description: "All schemes in the system",
     icon: FileText,
     iconStyle: "bg-blue-50 text-[#1B365D] dark:bg-blue-950 dark:text-blue-300",
   },
   {
     title: "Published Schemes",
-    value: "—",
+    key: "publishedSchemes",
     description: "Available to citizens",
     icon: CheckCircle2,
     iconStyle: "bg-green-50 text-[#138808] dark:bg-green-950 dark:text-green-300",
   },
   {
     title: "Draft Schemes",
-    value: "—",
+    key: "draftSchemes",
     description: "Waiting to be published",
     icon: Clock3,
     iconStyle: "bg-orange-50 text-[#D97706] dark:bg-orange-950 dark:text-orange-300",
   },
   {
     title: "Archived Schemes",
-    value: "—",
+    key: "archivedSchemes",
     description: "No longer active",
     icon: Archive,
     iconStyle: "bg-gray-100 text-gray-600 dark:bg-slate-700 dark:text-slate-300",
   },
   {
     title: "Total Categories",
-    value: "—",
+    key: "totalCategories",
     description: "Scheme categories",
     icon: FolderOpen,
     iconStyle: "bg-purple-50 text-purple-700 dark:bg-purple-950 dark:text-purple-300",
   },
   {
     title: "Total Citizens",
-    value: "—",
+    key: "totalCitizens",
     description: "Registered citizen accounts",
     icon: Users,
     iconStyle: "bg-teal-50 text-teal-700 dark:bg-teal-950 dark:text-teal-300",
@@ -79,6 +83,62 @@ const quickActions = [
 ];
 
 export default function AdminDashboardPage() {
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function fetchStatistics() {
+      setLoading(true);
+      setError("");
+
+      try {
+        const response = await fetch("/api/admin/stats", {
+          method: "GET",
+          cache: "no-store",
+          signal: controller.signal,
+        });
+
+        let result;
+
+        try {
+          result = await response.json();
+        } catch {
+          throw new Error(
+            "The statistics API is unavailable or returned an invalid response."
+          );
+        }
+
+        if (!response.ok || !result.success) {
+          throw new Error(
+            result.message || "Unable to load dashboard statistics."
+          );
+        }
+
+        setStats(result.data);
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          setError(err.message || "Something went wrong.");
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    fetchStatistics();
+
+    return () => controller.abort();
+  }, [retryCount]);
+
+  function handleRetry() {
+    setRetryCount((count) => count + 1);
+  }
+
   return (
     <main className="min-h-screen bg-[#F7F9FC] px-4 py-8 text-[#172B4D] transition-colors duration-300 dark:bg-[#0B1727] dark:text-slate-100 sm:px-6 lg:px-10">
       <div className="mx-auto max-w-7xl space-y-8">
@@ -108,16 +168,34 @@ export default function AdminDashboardPage() {
           </Link>
         </section>
 
-        {/* Preview notice */}
-        <section className="rounded-xl border border-[#FF9933]/40 bg-[#FFF3E5] p-4 transition-colors dark:border-orange-800 dark:bg-orange-950/40">
-          <p className="text-sm font-semibold text-[#805018] dark:text-orange-200">
-            Dashboard preview mode
-          </p>
-          <p className="mt-1 text-sm text-[#805018] dark:text-orange-100">
-            Statistics will appear here after the Admin API and database are
-            connected. No demo figures are being displayed as real data.
-          </p>
-        </section>
+        {/* API error notice */}
+        {error && (
+          <section
+            role="alert"
+            className="rounded-xl border border-orange-300 bg-[#FFF3E5] p-4 dark:border-orange-800 dark:bg-orange-950/40"
+          >
+            <p className="text-sm font-semibold text-[#805018] dark:text-orange-200">
+              Dashboard statistics unavailable
+            </p>
+
+            <p className="mt-1 text-sm text-[#805018] dark:text-orange-100">
+              {error}
+            </p>
+
+            <p className="mt-1 text-sm text-[#805018] dark:text-orange-100">
+              The Admin statistics API may still be under development.
+            </p>
+
+            <button
+              type="button"
+              onClick={handleRetry}
+              className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[#1B365D] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#102A43]"
+            >
+              <RefreshCw size={15} />
+              Retry
+            </button>
+          </section>
+        )}
 
         {/* Statistics */}
         <section>
@@ -125,6 +203,7 @@ export default function AdminDashboardPage() {
             <h2 className="text-xl font-bold text-[#1B365D] dark:text-white">
               Overview
             </h2>
+
             <p className="mt-1 text-sm text-[#64748B] dark:text-slate-300">
               A summary of scheme and citizen records.
             </p>
@@ -133,10 +212,11 @@ export default function AdminDashboardPage() {
           <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {statistics.map((item) => {
               const Icon = item.icon;
+              const value = stats?.[item.key];
 
               return (
                 <article
-                  key={item.title}
+                  key={item.key}
                   className="rounded-xl border border-[#E5EAF0] bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-700 dark:bg-[#16263A]"
                 >
                   <div className="flex items-start justify-between">
@@ -146,7 +226,11 @@ export default function AdminDashboardPage() {
                       </p>
 
                       <p className="mt-3 text-3xl font-bold text-[#1B365D] dark:text-white">
-                        {item.value}
+                        {loading
+                          ? "Loading..."
+                          : typeof value === "number"
+                            ? value.toLocaleString("en-IN")
+                            : "--"}
                       </p>
                     </div>
 
@@ -170,6 +254,7 @@ export default function AdminDashboardPage() {
             <h2 className="text-xl font-bold text-[#1B365D] dark:text-white">
               Quick Actions
             </h2>
+
             <p className="mt-1 text-sm text-[#64748B] dark:text-slate-300">
               Access common administration tasks.
             </p>
@@ -194,6 +279,7 @@ export default function AdminDashboardPage() {
                       <h3 className="font-semibold text-[#1B365D] dark:text-white">
                         {action.title}
                       </h3>
+
                       <p className="mt-1 text-xs text-[#64748B] dark:text-slate-300">
                         {action.description}
                       </p>
@@ -210,9 +296,9 @@ export default function AdminDashboardPage() {
           </div>
         </section>
 
-        {/* Footer note */}
+        {/* Footer */}
         <footer className="border-t border-[#E5EAF0] pt-5 text-center text-xs text-[#64748B] dark:border-slate-700 dark:text-slate-400">
-          AMA PRAYAS · Admin Portal
+          AMA PRAYAS &middot; Admin Portal
         </footer>
 
       </div>
