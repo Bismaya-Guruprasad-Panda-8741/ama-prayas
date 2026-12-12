@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   FolderOpen,
   Plus,
@@ -11,13 +11,17 @@ import {
   X,
   Languages,
   Tags,
+  RefreshCw,
 } from "lucide-react";
 
 export default function CategoriesPage() {
   const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
-  const [editingId, setEditingId] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   const emptyForm = {
     nameEn: "",
@@ -25,19 +29,118 @@ export default function CategoriesPage() {
     slug: "",
     descriptionEn: "",
     descriptionOr: "",
-    isActive: true,
   };
 
   const [form, setForm] = useState(emptyForm);
 
+  // Fetch active categories from the database.
+  const fetchCategories = useCallback(async () => {
+    try {
+      const response = await fetch("/api/categories", {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+      });
+
+      setError("");
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || "Failed to load categories."
+        );
+      }
+
+      const formattedCategories = (
+        result.data?.categories || []
+      ).map((category) => ({
+        id: category.id,
+        nameEn: category.name?.en || "",
+        nameOr: category.name?.or || "",
+        slug: category.slug || "",
+        descriptionEn: category.description?.en || "",
+        descriptionOr: category.description?.or || "",
+        isActive: true,
+      }));
+
+      setCategories(formattedCategories);
+    } catch (err) {
+      setError(err.message || "Unable to load categories.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+
+  // Fetch categories when the page loads.
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadCategories() {
+      try {
+        const response = await fetch("/api/categories", {
+          method: "GET",
+          credentials: "include",
+          cache: "no-store",
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(
+            result.message || "Failed to load categories."
+          );
+        }
+
+        const formattedCategories = (
+          result.data?.categories || []
+        ).map((category) => ({
+          id: category.id,
+          nameEn: category.name?.en || "",
+          nameOr: category.name?.or || "",
+          slug: category.slug || "",
+          descriptionEn: category.description?.en || "",
+          descriptionOr: category.description?.or || "",
+          isActive: true,
+        }));
+
+        if (!cancelled) {
+          setCategories(formattedCategories);
+          setError("");
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.message || "Unable to load categories.");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadCategories();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Filter categories using the search field.
   const filteredCategories = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    if (!query) return categories;
+
     return categories.filter((category) =>
       `${category.nameEn} ${category.nameOr} ${category.slug}`
         .toLowerCase()
-        .includes(search.toLowerCase())
+        .includes(query)
     );
   }, [categories, search]);
 
+  // Update form fields.
   const updateField = (field, value) => {
     setForm((previous) => ({
       ...previous,
@@ -45,6 +148,7 @@ export default function CategoriesPage() {
     }));
   };
 
+  // Generate URL-friendly slug.
   const createSlug = (value) => {
     return value
       .toLowerCase()
@@ -53,64 +157,117 @@ export default function CategoriesPage() {
       .replace(/^-|-$/g, "");
   };
 
+  // Open category creation form.
   const openAddForm = () => {
-    setEditingId(null);
     setForm(emptyForm);
+    setError("");
+    setSuccess("");
     setShowForm(true);
   };
 
-  const openEditForm = (category) => {
-    setEditingId(category.id);
-    setForm({
-      nameEn: category.nameEn,
-      nameOr: category.nameOr,
-      slug: category.slug,
-      descriptionEn: category.descriptionEn,
-      descriptionOr: category.descriptionOr,
-      isActive: category.isActive,
-    });
-    setShowForm(true);
-  };
-
-  const handleSubmit = (event) => {
-    event.preventDefault();
-
-    if (!form.nameEn.trim() || !form.nameOr.trim() || !form.slug.trim()) {
-      return;
-    }
-
-    if (editingId) {
-      setCategories((previous) =>
-        previous.map((category) =>
-          category.id === editingId
-            ? { ...form, id: editingId }
-            : category
-        )
-      );
-    } else {
-      setCategories((previous) => [
-        ...previous,
-        {
-          ...form,
-          id: Date.now().toString(),
-        },
-      ]);
-    }
+  // Close form.
+  const closeForm = () => {
+    if (saving) return;
 
     setShowForm(false);
     setForm(emptyForm);
-    setEditingId(null);
   };
 
-  const toggleStatus = (id) => {
-    setCategories((previous) =>
-      previous.map((category) =>
-        category.id === id
-          ? { ...category, isActive: !category.isActive }
-          : category
-      )
-    );
+  // Create category through the backend API.
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+
+    if (saving) return;
+
+    if (
+      !form.nameEn.trim() ||
+      !form.nameOr.trim() ||
+      !form.slug.trim()
+    ) {
+      setError("Please fill in all required fields.");
+      return;
+    }
+
+    const normalizedSlug = form.slug.trim().toLowerCase();
+
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normalizedSlug)) {
+      setError(
+        "Slug must contain lowercase letters, numbers and hyphens only."
+      );
+      return;
+    }
+
+    try {
+      setSaving(true);
+      setError("");
+      setSuccess("");
+
+      const response = await fetch("/api/categories", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({
+          name: {
+            en: form.nameEn.trim(),
+            or: form.nameOr.trim(),
+          },
+          slug: normalizedSlug,
+          description: {
+            en: form.descriptionEn.trim(),
+            or: form.descriptionOr.trim(),
+          },
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || "Failed to create category."
+        );
+      }
+
+      setShowForm(false);
+      setForm(emptyForm);
+      setSuccess("Category created successfully!");
+
+      // Refresh categories after successful creation.
+      const refreshResponse = await fetch("/api/categories", {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+      });
+
+      const refreshResult = await refreshResponse.json();
+
+      if (!refreshResponse.ok || !refreshResult.success) {
+        throw new Error(
+          refreshResult.message || "Category created, but refresh failed."
+        );
+      }
+
+      const refreshedCategories = (
+        refreshResult.data?.categories || []
+      ).map((category) => ({
+        id: category.id,
+        nameEn: category.name?.en || "",
+        nameOr: category.name?.or || "",
+        slug: category.slug || "",
+        descriptionEn: category.description?.en || "",
+        descriptionOr: category.description?.or || "",
+        isActive: true,
+      }));
+
+      setCategories(refreshedCategories);
+    } catch (err) {
+      setError(err.message || "Something went wrong.");
+    } finally {
+      setSaving(false);
+    }
   };
+
 
   const activeCount = categories.filter(
     (category) => category.isActive
@@ -137,14 +294,60 @@ export default function CategoriesPage() {
             </p>
           </div>
 
-          <button
-            onClick={openAddForm}
-            className="flex items-center justify-center gap-2 rounded-xl bg-[#FF9933] px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-orange-600"
-          >
-            <Plus size={19} />
-            Add Category
-          </button>
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={fetchCategories}
+              disabled={loading}
+              className="flex items-center justify-center gap-2 rounded-xl border border-[#E5EAF0] bg-white px-4 py-3 font-semibold text-[#1B365D] transition hover:bg-gray-50 disabled:opacity-50 dark:border-slate-700 dark:bg-[#16263A] dark:text-white"
+            >
+              <RefreshCw
+                size={17}
+                className={loading ? "animate-spin" : ""}
+              />
+              Refresh
+            </button>
+
+            <button
+              type="button"
+              onClick={openAddForm}
+              className="flex items-center justify-center gap-2 rounded-xl bg-[#FF9933] px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-orange-600"
+            >
+              <Plus size={19} />
+              Add Category
+            </button>
+          </div>
         </div>
+
+        {/* Success Message */}
+        {success && (
+          <div
+            role="status"
+            className="mb-5 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-700"
+          >
+            {success}
+          </div>
+        )}
+
+        {/* Error Message */}
+        {error && (
+          <div
+            role="alert"
+            className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <span>{error}</span>
+
+              <button
+                type="button"
+                onClick={() => setError("")}
+                aria-label="Dismiss error"
+              >
+                <X size={17} />
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Statistics */}
         <div className="mb-7 grid gap-4 sm:grid-cols-2">
@@ -152,12 +355,13 @@ export default function CategoriesPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-[#64748B] dark:text-slate-400">
-                  Total Categories
+                  Total Active Categories
                 </p>
                 <p className="mt-2 text-3xl font-bold">
-                  {categories.length}
+                  {loading ? "..." : categories.length}
                 </p>
               </div>
+
               <div className="rounded-xl bg-orange-50 p-3 text-[#FF9933]">
                 <Tags size={25} />
               </div>
@@ -171,9 +375,10 @@ export default function CategoriesPage() {
                   Active Categories
                 </p>
                 <p className="mt-2 text-3xl font-bold">
-                  {activeCount}
+                  {loading ? "..." : activeCount}
                 </p>
               </div>
+
               <div className="rounded-xl bg-green-50 p-3 text-[#138808]">
                 <FolderOpen size={25} />
               </div>
@@ -189,6 +394,7 @@ export default function CategoriesPage() {
               <h2 className="text-lg font-bold">
                 All Categories
               </h2>
+
               <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
                 View and manage your scheme categories.
               </p>
@@ -199,6 +405,7 @@ export default function CategoriesPage() {
                 size={18}
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]"
               />
+
               <input
                 type="text"
                 value={search}
@@ -221,61 +428,69 @@ export default function CategoriesPage() {
               </thead>
 
               <tbody className="divide-y divide-[#E5EAF0] dark:divide-slate-700">
-                {filteredCategories.map((category) => (
-                  <tr key={category.id}>
-                    <td className="px-6 py-5">
-                      <p className="font-semibold">
-                        {category.nameEn}
-                      </p>
-                      <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
-                        {category.nameOr}
-                      </p>
-                    </td>
-
-                    <td className="px-6 py-5">
-                      <span className="rounded-md bg-[#F7F9FC] px-2 py-1 text-sm text-[#64748B] dark:bg-[#0B1727]">
-                        {category.slug}
-                      </span>
-                    </td>
-
-                    <td className="px-6 py-5">
-                      <span
-                        className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                          category.isActive
-                            ? "bg-green-100 text-green-700"
-                            : "bg-gray-100 text-gray-600"
-                        }`}
-                      >
-                        {category.isActive ? "Active" : "Inactive"}
-                      </span>
-                    </td>
-
-                    <td className="px-6 py-5">
-                      <div className="flex justify-end gap-2">
-                        <button
-                          onClick={() => openEditForm(category)}
-                          title="Edit category"
-                          className="rounded-lg p-2 text-[#64748B] transition hover:bg-orange-50 hover:text-[#FF9933]"
-                        >
-                          <Pencil size={18} />
-                        </button>
-
-                        <button
-                          onClick={() => toggleStatus(category.id)}
-                          title="Change status"
-                          className="rounded-lg p-2 text-[#64748B] transition hover:bg-green-50 hover:text-[#138808]"
-                        >
-                          <Power size={18} />
-                        </button>
-                      </div>
+                {loading ? (
+                  <tr>
+                    <td
+                      colSpan={4}
+                      className="px-6 py-12 text-center text-sm text-[#64748B]"
+                    >
+                      Loading categories...
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  filteredCategories.map((category) => (
+                    <tr key={category.id}>
+                      <td className="px-6 py-5">
+                        <p className="font-semibold">
+                          {category.nameEn}
+                        </p>
+
+                        <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
+                          {category.nameOr}
+                        </p>
+                      </td>
+
+                      <td className="px-6 py-5">
+                        <span className="rounded-md bg-[#F7F9FC] px-2 py-1 text-sm text-[#64748B] dark:bg-[#0B1727]">
+                          {category.slug}
+                        </span>
+                      </td>
+
+                      <td className="px-6 py-5">
+                        <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
+                          Active
+                        </span>
+                      </td>
+
+                      <td className="px-6 py-5">
+                        <div className="flex justify-end gap-2">
+                          <button
+                            type="button"
+                            disabled
+                            title="Editing requires the backend update API."
+                            className="cursor-not-allowed rounded-lg p-2 text-gray-400 opacity-50"
+                          >
+                            <Pencil size={18} />
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled
+                            title="Changing status requires the backend update API."
+                            className="cursor-not-allowed rounded-lg p-2 text-gray-400 opacity-50"
+                          >
+                            <Power size={18} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
 
-          {filteredCategories.length === 0 && (
+          {!loading && filteredCategories.length === 0 && (
             <div className="px-5 py-16 text-center">
               <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-orange-50 text-[#FF9933]">
                 <FolderOpen size={30} />
@@ -293,6 +508,7 @@ export default function CategoriesPage() {
 
               {!search && (
                 <button
+                  type="button"
                   onClick={openAddForm}
                   className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#FF9933] px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-600"
                 >
@@ -304,7 +520,7 @@ export default function CategoriesPage() {
           )}
         </section>
 
-        {/* Add / Edit Modal */}
+        {/* Add Category Modal */}
         {showForm && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/50 p-4">
             <div className="my-auto w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl dark:bg-[#16263A]">
@@ -312,15 +528,18 @@ export default function CategoriesPage() {
               <div className="mb-6 flex items-center justify-between">
                 <div>
                   <h2 className="text-xl font-bold">
-                    {editingId ? "Edit Category" : "Add New Category"}
+                    Add New Category
                   </h2>
+
                   <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
                     Enter category details in both languages.
                   </p>
                 </div>
 
                 <button
-                  onClick={() => setShowForm(false)}
+                  type="button"
+                  onClick={closeForm}
+                  disabled={saving}
                   className="rounded-lg p-2 text-[#64748B] hover:bg-gray-100 dark:hover:bg-slate-700"
                   aria-label="Close form"
                 >
@@ -335,17 +554,17 @@ export default function CategoriesPage() {
                   <label className="mb-2 block text-sm font-semibold">
                     Category Name (English) *
                   </label>
+
                   <input
                     required
                     value={form.nameEn}
                     onChange={(event) => {
                       const value = event.target.value;
+
                       setForm((previous) => ({
                         ...previous,
                         nameEn: value,
-                        slug: editingId
-                          ? previous.slug
-                          : createSlug(value),
+                        slug: createSlug(value),
                       }));
                     }}
                     placeholder="Enter English category name"
@@ -359,6 +578,7 @@ export default function CategoriesPage() {
                     <Languages size={16} />
                     Category Name (Odia) *
                   </label>
+
                   <input
                     required
                     value={form.nameOr}
@@ -375,6 +595,7 @@ export default function CategoriesPage() {
                   <label className="mb-2 block text-sm font-semibold">
                     Category Slug *
                   </label>
+
                   <input
                     required
                     value={form.slug}
@@ -384,6 +605,7 @@ export default function CategoriesPage() {
                     placeholder="category-slug"
                     className="w-full rounded-xl border border-[#E5EAF0] bg-white px-4 py-3 text-sm outline-none focus:border-[#FF9933] dark:border-slate-600 dark:bg-[#0B1727]"
                   />
+
                   <p className="mt-1 text-xs text-[#64748B]">
                     A unique URL-friendly identifier.
                   </p>
@@ -394,6 +616,7 @@ export default function CategoriesPage() {
                   <label className="mb-2 block text-sm font-semibold">
                     Description (English)
                   </label>
+
                   <textarea
                     rows={3}
                     value={form.descriptionEn}
@@ -410,6 +633,7 @@ export default function CategoriesPage() {
                   <label className="mb-2 block text-sm font-semibold">
                     Description (Odia)
                   </label>
+
                   <textarea
                     rows={3}
                     value={form.descriptionOr}
@@ -421,46 +645,29 @@ export default function CategoriesPage() {
                   />
                 </div>
 
-                {/* Status */}
-                <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-[#E5EAF0] p-4 dark:border-slate-600">
-                  <input
-                    type="checkbox"
-                    checked={form.isActive}
-                    onChange={(event) =>
-                      updateField("isActive", event.target.checked)
-                    }
-                    className="h-4 w-4 accent-[#138808]"
-                  />
-                  <span className="text-sm font-medium">
-                    Category is active
-                  </span>
-                </label>
-
-                {/* Buttons */}
+                {/* Form Buttons */}
                 <div className="flex flex-col-reverse gap-3 border-t border-[#E5EAF0] pt-5 dark:border-slate-700 sm:flex-row sm:justify-end">
                   <button
                     type="button"
-                    onClick={() => setShowForm(false)}
-                    className="rounded-xl border border-[#E5EAF0] px-5 py-3 text-sm font-semibold hover:bg-gray-50 dark:border-slate-600 dark:hover:bg-slate-700"
+                    onClick={closeForm}
+                    disabled={saving}
+                    className="rounded-xl border border-[#E5EAF0] px-5 py-3 text-sm font-semibold hover:bg-gray-50 disabled:opacity-50 dark:border-slate-600 dark:hover:bg-slate-700"
                   >
                     Cancel
                   </button>
 
                   <button
                     type="submit"
-                    className="rounded-xl bg-[#FF9933] px-5 py-3 text-sm font-semibold text-white hover:bg-orange-600"
+                    disabled={saving}
+                    className="flex items-center justify-center gap-2 rounded-xl bg-[#FF9933] px-5 py-3 text-sm font-semibold text-white hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {editingId ? "Save Changes" : "Add Category"}
+                    {saving ? "Saving..." : "Add Category"}
                   </button>
                 </div>
               </form>
             </div>
           </div>
         )}
-
-        <p className="mt-5 text-center text-xs text-[#64748B] dark:text-slate-500">
-          Preview mode: category changes are temporary and are not saved to the database.
-        </p>
       </div>
     </main>
   );
