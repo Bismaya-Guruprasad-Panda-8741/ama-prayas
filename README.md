@@ -270,11 +270,6 @@ Built with dedication by a five-member team for **HackOdisha 6.0**.
 
 Each member contributes to a shared architecture, database structure, design system and API contract to keep the application integrated and consistent.
 
-Debasmita Behura — Government Scheme Research & Verification
-Prangya Paramita Beura — Dataset Preparation & Documentation
-Himansini Panda — Public Website & Citizen Frontend
-Bismaya Guruprasad Panda — Database & Admin Frontend
-Girija Sankar Behera — Backend, APIs, Authentication & Eligibility Engine
 
 ## 🔐 Security & Responsible Information
 
