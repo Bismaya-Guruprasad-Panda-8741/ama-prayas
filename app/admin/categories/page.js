@@ -257,7 +257,7 @@ export default function CategoriesPage() {
         slug: category.slug || "",
         descriptionEn: category.description?.en || "",
         descriptionOr: category.description?.or || "",
-        isActive: true,
+        isActive: true,                                                     
       }));
 
       setCategories(refreshedCategories);

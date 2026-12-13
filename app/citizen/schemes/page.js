@@ -117,17 +117,17 @@ export default function SchemesPage() {
   }, [search, category, governmentLevel, language, page]);
 
   useEffect(() => {
-  const controller = new AbortController();
+    const controller = new AbortController();
 
-  const timer = setTimeout(() => {
-    loadSchemes(controller.signal);
-  }, 0);
+    const timer = setTimeout(() => {
+      loadSchemes(controller.signal);
+    }, 0);
 
-  return () => {
-    clearTimeout(timer);
-    controller.abort();
-  };
-}, [loadSchemes]);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [loadSchemes]);
 
   function handleSearch(event) {
     event.preventDefault();
@@ -172,11 +172,10 @@ export default function SchemesPage() {
           <button
             type="button"
             onClick={() => changeLanguage("en")}
-            className={`rounded-lg px-4 py-2 text-sm font-medium ${
-              language === "en"
-                ? "bg-[#1B365D] text-white"
-                : "border border-slate-300 text-slate-700 dark:border-slate-600 dark:text-slate-200"
-            }`}
+            className={`rounded-lg px-4 py-2 text-sm font-medium ${language === "en"
+              ? "bg-[#1B365D] text-white"
+              : "border border-slate-300 text-slate-700 dark:border-slate-600 dark:text-slate-200"
+              }`}
           >
             English
           </button>
@@ -184,11 +183,10 @@ export default function SchemesPage() {
           <button
             type="button"
             onClick={() => changeLanguage("or")}
-            className={`rounded-lg px-4 py-2 text-sm font-medium ${
-              language === "or"
-                ? "bg-[#1B365D] text-white"
-                : "border border-slate-300 text-slate-700 dark:border-slate-600 dark:text-slate-200"
-            }`}
+            className={`rounded-lg px-4 py-2 text-sm font-medium ${language === "or"
+              ? "bg-[#1B365D] text-white"
+              : "border border-slate-300 text-slate-700 dark:border-slate-600 dark:text-slate-200"
+              }`}
           >
             ଓଡ଼ିଆ
           </button>
@@ -362,6 +360,15 @@ export default function SchemesPage() {
                       ? language === "en" ? "Central" : "କେନ୍ଦ୍ରୀୟ"
                       : language === "en" ? "Odisha State" : "ଓଡ଼ିଶା ରାଜ୍ୟ"}
                   </span>
+                  {scheme.verification?.isVerified ? (
+                    <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700 dark:bg-green-950/50 dark:text-green-300">
+                      {language === "en" ? "Verified" : "Verified"}
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+                      {language === "en" ? "Verification Pending" : "Verification Pending"}
+                    </span>
+                  )}
                 </div>
 
                 <h3 className="text-lg font-bold text-slate-900 dark:text-white">

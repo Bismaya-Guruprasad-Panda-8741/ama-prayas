@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLanguage } from "@/components/providers/LanguageProvider";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -15,12 +16,12 @@ import {
 
 export default function CitizenHeader() {
   const router = useRouter();
+  const { language, setLanguage } = useLanguage();
 
-  const [language, setLanguage] = useState("en");
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
 
-  // Restore the saved theme and update the document.
+  // Restore saved theme.
   useEffect(() => {
     const savedTheme = localStorage.getItem("citizen-theme");
     const darkMode = savedTheme === "dark";
@@ -28,7 +29,7 @@ export default function CitizenHeader() {
     document.documentElement.classList.toggle("dark", darkMode);
   }, []);
 
-  // Toggle between light and dark themes.
+  // Toggle theme.
   function toggleTheme() {
     const nextTheme =
       !document.documentElement.classList.contains("dark");
@@ -41,7 +42,7 @@ export default function CitizenHeader() {
     );
   }
 
-  // Log out using the existing backend API.
+  // Logout.
   async function handleLogout() {
     try {
       setIsLoggingOut(true);
@@ -71,96 +72,110 @@ export default function CitizenHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#E5EAF0] bg-white/95 px-4 py-3 shadow-sm backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/95 sm:px-6 lg:px-10">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
+    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 shadow-md backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/95">
 
-        {/* Brand */}
-        <Link
-          href="/citizen/dashboard"
-          className="flex min-w-0 items-center gap-3"
-        >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1B365D] text-white">
-            <ShieldCheck size={22} />
-          </div>
+      {/* Saffron Tricolour Strip */}
+      <div className="h-1.5 w-full bg-[#FF9933]" />
 
-          <div className="min-w-0">
-            <h2 className="truncate text-base font-bold text-[#1B365D] dark:text-white">
-              AMA PRAYAS
-            </h2>
-            <p className="text-xs text-[#64748B] dark:text-slate-400">
-              Citizen Portal
-            </p>
-          </div>
-        </Link>
+      <div className="px-4 py-3 sm:px-6 lg:px-10">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
 
-        {/* Header controls */}
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-
-          {/* Language selector */}
-          <div className="flex items-center gap-1 rounded-lg border border-[#E5EAF0] px-2 py-2 dark:border-slate-600">
-            <Languages
-              size={17}
-              className="text-[#64748B] dark:text-slate-300"
-            />
-
-            <select
-              aria-label="Select language"
-              value={language}
-              onChange={(event) => setLanguage(event.target.value)}
-              className="w-[68px] cursor-pointer bg-transparent text-xs font-medium text-[#1B365D] outline-none dark:text-white"
-            >
-              <option value="en">English</option>
-              <option value="or">ଓଡ଼ିଆ</option>
-            </select>
-          </div>
-
-          {/* Dark mode toggle */}
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label="Toggle color theme"
-            title="Toggle color theme"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E5EAF0] text-[#1B365D] transition hover:bg-slate-100 dark:border-slate-600 dark:text-yellow-300 dark:hover:bg-slate-800"
-          >
-            <Moon size={19} className="dark:hidden" />
-            <Sun size={19} className="hidden dark:block" />
-          </button>
-
-          {/* Citizen profile */}
+          {/* Brand */}
           <Link
-            href="/citizen/profile"
-            aria-label="Citizen profile"
-            title="My Profile"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#FFF3E5] text-[#1B365D] transition hover:bg-[#FFE4C2]"
+            href="/citizen/dashboard"
+            className="flex min-w-0 items-center gap-3"
           >
-            <UserRound size={20} />
+            <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#1B365D] text-white shadow-md">
+              <ShieldCheck size={23} />
+
+              <div className="absolute bottom-0 left-0 h-1 w-full bg-[#138808]" />
+            </div>
+
+            <div className="min-w-0">
+              <h2 className="truncate text-base font-extrabold tracking-wide text-[#1B365D] dark:text-white sm:text-lg">
+                AMA PRAYAS
+              </h2>
+
+              <p className="text-[11px] font-medium tracking-wide text-slate-500 dark:text-slate-300 sm:text-xs">
+                Citizen Portal
+              </p>
+            </div>
           </Link>
 
-          {/* Logout */}
-          <button
-            type="button"
-            onClick={handleLogout}
-            disabled={isLoggingOut}
-            title="Logout"
-            aria-label="Logout"
-            className="flex h-10 items-center justify-center gap-2 rounded-lg bg-red-50 px-3 text-sm font-medium text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-red-950 dark:text-red-300 dark:hover:bg-red-900"
-          >
-            <LogOut size={18} />
-            <span className="hidden sm:inline">
-              {isLoggingOut ? "Logging out..." : "Logout"}
-            </span>
-          </button>
+          {/* Header Controls */}
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+
+            {/* Language Selector */}
+            <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-2 transition hover:border-[#FF9933] dark:border-slate-600 dark:bg-slate-800">
+              <Languages
+                size={17}
+                className="text-[#1B365D] dark:text-slate-200"
+              />
+
+              <select
+                aria-label="Select language"
+                value={language}
+                onChange={(event) => setLanguage(event.target.value)}
+                className="w-[68px] cursor-pointer bg-transparent text-xs font-semibold text-[#1B365D] outline-none dark:text-white"
+              >
+                <option value="en">English</option>
+                <option value="or">ଓଡ଼ିଆ</option>
+              </select>
+            </div>
+
+            {/* Theme Toggle */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Toggle color theme"
+              title="Toggle color theme"
+              className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-[#1B365D] transition hover:border-[#FF9933] hover:bg-orange-50 dark:border-slate-600 dark:bg-slate-800 dark:text-yellow-300 dark:hover:bg-slate-700"
+            >
+              <Moon size={19} className="dark:hidden" />
+              <Sun size={19} className="hidden dark:block" />
+            </button>
+
+            {/* Citizen Profile */}
+            <Link
+              href="/citizen/profile"
+              aria-label="Citizen profile"
+              title="My Profile"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-orange-200 bg-orange-50 text-[#1B365D] transition hover:border-[#FF9933] hover:bg-orange-100 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+            >
+              <UserRound size={20} />
+            </Link>
+
+            {/* Logout */}
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={isLoggingOut}
+              title="Logout"
+              aria-label="Logout"
+              className="flex h-10 items-center justify-center gap-2 rounded-lg bg-[#138808] px-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0F7006] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <LogOut size={18} />
+
+              <span className="hidden sm:inline">
+                {isLoggingOut ? "Logging out..." : "Logout"}
+              </span>
+            </button>
+          </div>
         </div>
+
+        {/* Logout Error */}
+        {logoutError && (
+          <p
+            role="alert"
+            className="mx-auto mt-2 max-w-7xl text-right text-xs text-red-600"
+          >
+            {logoutError}
+          </p>
+        )}
       </div>
 
-      {logoutError && (
-        <p
-          role="alert"
-          className="mx-auto mt-2 max-w-7xl text-right text-xs text-red-600"
-        >
-          {logoutError}
-        </p>
-      )}
+      {/* Green Tricolour Strip */}
+      <div className="h-1 w-full bg-[#138808]" />
     </header>
   );
 }
