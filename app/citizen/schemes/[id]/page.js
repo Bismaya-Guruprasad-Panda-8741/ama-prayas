@@ -111,9 +111,15 @@ function SchemeDetailsContent() {
     loadScheme();
   }
 
-  const schemeName = getText(scheme?.name, language);
-  const description = getText(scheme?.description, language);
-  const department = getText(scheme?.department, language);
+const schemeName = getText(scheme?.name, language);
+
+const rawDescription = getText(scheme?.description, language);
+
+const description = rawDescription
+  .replace(/\n*Import note:[\s\S]*$/i, "")
+  .trim();
+
+const department = getText(scheme?.department, language);
   const categoryName = getText(scheme?.category?.name, language);
 
   const benefits = scheme?.benefits || [];
@@ -187,22 +193,20 @@ function SchemeDetailsContent() {
 
           <button
             onClick={() => setLanguage("en")}
-            className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
-              language === "en"
-                ? "bg-green-700 text-white"
-                : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
-            }`}
+            className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${language === "en"
+              ? "bg-green-700 text-white"
+              : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+              }`}
           >
             English
           </button>
 
           <button
             onClick={() => setLanguage("or")}
-            className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
-              language === "or"
-                ? "bg-green-700 text-white"
-                : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
-            }`}
+            className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${language === "or"
+              ? "bg-green-700 text-white"
+              : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+              }`}
           >
             ଓଡ଼ିଆ
           </button>
@@ -223,10 +227,15 @@ function SchemeDetailsContent() {
               {scheme.governmentLevel || "Government"}
             </span>
 
-            {scheme.verification?.isVerified && (
+            {scheme.verification?.isVerified ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700 dark:bg-green-950/50 dark:text-green-300">
                 <ShieldCheck size={14} />
                 Verified
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+                <ShieldCheck size={14} />
+                Verification Pending
               </span>
             )}
           </div>
@@ -388,11 +397,10 @@ function SchemeDetailsContent() {
                 </div>
 
                 <span
-                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                    document.isMandatory
-                      ? "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300"
-                      : "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300"
-                  }`}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold ${document.isMandatory
+                    ? "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300"
+                    : "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300"
+                    }`}
                 >
                   {document.isMandatory ? "Mandatory" : "Optional"}
                 </span>
@@ -496,26 +504,52 @@ function SchemeDetailsContent() {
         )}
       </section>
 
+
       {/* Verification information */}
-      <section className="rounded-2xl border border-green-200 bg-green-50 p-5 dark:border-green-900 dark:bg-green-950/30">
+      <section
+        className={`rounded-2xl border p-5 ${scheme.verification?.isVerified
+          ? "border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950/30"
+          : "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30"
+          }`}
+      >
         <div className="flex items-start gap-3">
           <ShieldCheck
             size={22}
-            className="mt-0.5 shrink-0 text-green-700 dark:text-green-400"
+            className={`mt-0.5 shrink-0 ${scheme.verification?.isVerified
+              ? "text-green-700 dark:text-green-400"
+              : "text-amber-700 dark:text-amber-400"
+              }`}
           />
 
           <div>
-            <h2 className="font-bold text-green-900 dark:text-green-300">
-              Scheme Information & Verification
+            <h2
+              className={`font-bold ${scheme.verification?.isVerified
+                ? "text-green-900 dark:text-green-300"
+                : "text-amber-900 dark:text-amber-300"
+                }`}
+            >
+              {scheme.verification?.isVerified
+                ? "Scheme Information & Verification"
+                : "Demo Information — Verification Pending"}
             </h2>
 
-            <p className="mt-2 text-sm leading-6 text-green-800 dark:text-green-200">
+            <p
+              className={`mt-2 text-sm leading-6 ${scheme.verification?.isVerified
+                ? "text-green-800 dark:text-green-200"
+                : "text-amber-800 dark:text-amber-200"
+                }`}
+            >
               {scheme.verification?.isVerified
                 ? "This scheme information is marked as verified in our database."
-                : "This scheme information has not been marked as verified in our database. Please check the official government source before applying."}
+                : "This scheme information has not been verified. It is displayed for demonstration and informational purposes only. Its current availability, eligibility conditions and benefits have not been confirmed. Please consult the relevant official government department before applying."}
             </p>
 
-            <div className="mt-3 flex items-center gap-2 text-xs text-green-800 dark:text-green-300">
+            <div
+              className={`mt-3 flex items-center gap-2 text-xs ${scheme.verification?.isVerified
+                ? "text-green-800 dark:text-green-300"
+                : "text-amber-800 dark:text-amber-300"
+                }`}
+            >
               <CalendarDays size={15} />
               Last checked: {formatDate(scheme.verification?.lastCheckedAt)}
             </div>

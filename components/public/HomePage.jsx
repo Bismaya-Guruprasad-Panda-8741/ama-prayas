@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useLanguage } from "@/components/providers/LanguageProvider";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -103,30 +104,30 @@ const translations = {
 const featureIcons = [Search, ClipboardCheck, HandHeart];
 
 export default function HomePage() {
-  const [language, setLanguage] = useState("en");
+  const { language, setLanguage } = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const t = translations[language];
 
-  useEffect(() => {
-    document.documentElement.lang = language;
-  }, [language]);
-
   function toggleLanguage() {
-    setLanguage((current) => (current === "en" ? "or" : "en"));
+    setLanguage(language === "en" ? "or" : "en");
   }
 
   return (
     <main className="min-h-screen bg-white text-[#172B4D]">
+
       {/* Header */}
       <header className="sticky top-0 z-50 border-b border-[#E5EAF0] bg-white/95 backdrop-blur">
+        {/* Top Saffron Strip */}
+        <div className="h-1.5 w-full bg-[#FF9933]" />
+
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-8">
           <Link href="/" className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#1B365D] text-lg font-bold text-white">
               AP
             </div>
             <div>
-              <p className="text-xl font-extrabold tracking-tight">
+              <p className="text-xl font-extrabold tracking-tight text-[#1B365D]">
                 AMA-PRAYAS
               </p>
               <p className="text-xs text-[#64748B]">
@@ -165,7 +166,7 @@ export default function HomePage() {
 
             <Link
               href="/login"
-              className="rounded-lg bg-[#1B365D] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#102A43]"
+              className="rounded-lg bg-[#138808] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0F7006]"
             >
               {t.login}
             </Link>
@@ -180,6 +181,9 @@ export default function HomePage() {
             {menuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
         </div>
+
+        {/* Bottom Green Strip */}
+        <div className="h-1 w-full bg-[#138808]" />
 
         {/* Mobile navigation */}
         {menuOpen && (
@@ -206,7 +210,7 @@ export default function HomePage() {
               <Link
                 href="/login"
                 onClick={() => setMenuOpen(false)}
-                className="rounded-lg bg-[#1B365D] px-5 py-3 text-center font-semibold text-white"
+                className="rounded-lg bg-[#138808] px-5 py-3 text-center font-semibold text-white"
               >
                 {t.login}
               </Link>
@@ -214,6 +218,7 @@ export default function HomePage() {
           </div>
         )}
       </header>
+
 
       {/* Hero Section */}
       <section className="relative overflow-hidden bg-[#F7F9FC]">
